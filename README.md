@@ -1,41 +1,20 @@
 # Sefang
 
-Sefang **3.2.0** is a self-hosted video library for Telegram channels you are authorized to access and share. React/Vite provides browsing, search, directories and standalone controls around one native video element; FastAPI provides grouped multipart playback and HTTP Range reads through one Telethon session owner. Media access is read-only: there is no upload or message-edit endpoint. Account management, playback leases and personal history have explicit authenticated write APIs.
+[![Release](https://img.shields.io/github/v/release/shui1iao/Sefang?style=flat-square&color=2563eb)](https://github.com/shui1iao/Sefang/releases/latest)
+[![Docker](https://img.shields.io/badge/ghcr.io-sefang-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/shui1iao/Sefang/pkgs/container/sefang)
 
-**Breaking change from 2.x: login is required.** Anonymous data/image/media APIs now return **401**; protected page requests redirect to `/login`. Public login assets and `/healthz` remain available. There is **no default administrator or password**. Without a locally initialized administrator, private data stays closed. Do not expose private channel material publicly. Telegram access alone does not grant redistribution rights. Respect copyright, privacy, consent, platform rules and local law. This repository contains no channel data, credentials, videos or photographs.
+**面向授权 Telegram 频道的自托管只读视频媒体库**——React + FastAPI 构建，提供现代化目录检索、演员/分类/发行商筛选、分段流式原生播放、独立账号限速与每账号播放历史续播。
 
-## Changes in 3.2.0
+Sefang is a self-hosted, read-only video library for Telegram channels you are authorized to access and share. Media access is strictly read-only (no upload or message-edit endpoint), while account management, playback leases, and per-user playback history are protected by authenticated APIs.
 
-- **Pure Docker Compose deployment**: ship a self-contained `Dockerfile` (`python:3.14-slim-bookworm` + locked `uv` environment), `docker-compose.yml`, `.dockerignore` and GHCR image publishing workflow (`ghcr.io/shui1iao/sefang`). Host-specific systemd unit files are removed.
-- **Multipart & unavailable projection repair**: recognize explicit numeric part markers placed immediately before edition suffixes (such as `-1-C.mp4` / `-2-C.mp4`) while preserving strict base-filename, edition and container verification; exclude unavailable messages from public group projection and entity counts so deleted messages no longer leave stale cards or block valid multipart grouping.
+## 核心特性
 
-## Changes in 3.1.0
+- **原生分段流式播放**：通过单一 Telethon 会话按需 HTTP Range 流式读取 Telegram 频道视频与多分段合集，前端围绕原生播放器打造桌面/移动端自适应体验。
+- **完整目录与检索**：集成共享元数据核心，支持按标题、演员、分类、发行商多维度浏览与双向排序，支持智能相关推荐。
+- **账号鉴权与速率隔离**：强制登录访问（无默认管理员密码），支持管理员创建账号、并发播放窗口配额、总带宽限速与全站每账号独立播放历史。
+- **纯 Docker Compose 部署**：内置锁定依赖构建与 SQLite WAL 并发优化，镜像发布至 `ghcr.io/shui1iao/sefang`。
 
-- At viewport widths of **1024px or wider**, the Watch page keeps the player and details on the left and recommendations in one column on the right. Each sidebar card places its original 16:10 cover on the left and title, cast and date on the right. Narrower screens and other lists retain their existing layout.
-- Desktop and mobile share at most **8** recommendations: target **5 same-cast + 2 same-type + 1 same-studio**. Type/studio slots prefer works that do not share a reliable cast name with the current work. Effective projected tags define types; the amateur placeholder is not a shared actor. Unknown cast is not proof of a different identity.
-- Reserve feasible overlapping matches without repeating a work. If quotas are scarce, use overlapping cast/type/studio matches, then fill in cast → type → studio order and finally recent additions. Display fillers in their semantic tier; series is only an in-tier ordering reference, not a separate quota. Return fewer when fewer works are available; exclude the current and unavailable works. Explicit limits retain the same ordered prefix.
-- Player behavior, authentication/accounts, own-only history, streaming disconnect handling, shared core 2026.10.31.1, dependencies and existing name/category policies are unchanged. No migration or metadata reimport is required. Modern CSS-subgrid browsers are needed for horizontal sidebar cards; no physical Safari/iOS or real Telegram playback certification is claimed.
-
-## Changes in 3.0.2
-
-- Correct the ambiguous bare YUJ prefix in shared core 2026.10.31.1: `YUJ-038` now reaches the existing strict full-code metadata readers rather than an empty Korean-MIB route. Other MIB prefixes, filename recognition, same-work and cover policies are unchanged.
-- No website runtime, frontend, authentication, history, streaming or dependency upgrades are included. Preserve current data and configuration; no catalogue refresh is needed. This metadata repair does not fix or certify the unresolved iPhone playback symptom below.
-
-## Changes in 3.0.1
-
-- Abandoned requests waiting for the media gate, Telegram message lookup or the opening slice now cancel and await their own preparation and release only their own transfer/gate. Stale requests no longer fill the two-response cap and reject a new Range request with 429; still-connected sibling responses remain independent.
-- A preparation-only disconnect reader discards unused GET/HEAD bodies without retaining chunks and stops before response-body handling. Login, own-only history, playback-window limits, aggregate rate limits and response-body streaming are unchanged. Frontend/static assets, core and dependencies are unchanged; temporary diagnostics are not distributed.
-- Synthetic real-TCP disconnect and memory regressions are included. This is not a physical-iPhone freeze certification.
-
-## Changes in 3.0.0
-
-- Local administrator bootstrap; administrator-created accounts with enable/disable, password reset, aggregate rate limits and explicitly chosen playback-window limits. The top management link uses the current administrator username; ordinary users do not gain a management entry. Desktop limit-save buttons remain compact.
-- Each ordinary account defaults to **2 MiB/s total**, shared across sessions, windows and cache hits; administrators initially have no rate limit. The operator must set each account's simultaneous playback limit. A server-issued playback lease counts as one active window and permits at most **two concurrent GET responses**; a third is refused, not queued indefinitely. Unleased direct requests count separately. The existing global media gate remains **2**. These limits cannot retract bytes already buffered/downloaded and do not track physical devices.
-- Random **24-hour sessions**, Secure/HttpOnly/SameSite=Strict host-only cookies, exact HTTPS Origin and CSRF checks, server-side roles and login-attempt limiting. Logout revokes that session; disabling an account or changing its password revokes its sessions and active streams. There is no self-registration, account-expiry, billing or device-tracking system. These controls are not an absolute security guarantee.
-- History is own-only, **including for administrators**. Actual native `playing` starts a record; opening details, metadata/preload or seeking without playback does not. History is retained until the owner deletes it, with pagination and confirmed delete/clear. Only a history link restores the saved part and position, **paused**, after readiness checks; a fresh user click is needed. Ordinary links do not implicitly resume.
-- History cards stay horizontal at small widths, with large vertically centered covers, pink work codes and real work titles rather than filenames; missing titles remain explicit placeholders. Normal and wrapper-fullscreen controls share guarded idle hiding and touch gestures; native platform fullscreen remains browser-controlled.
-- Same-lease overlapping Range responses no longer cancel each other, and early play is gated while a history position is being restored. **These two repairs do not establish that the iPhone freeze is fixed.**
-- Existing post-2.2 navigation, same-kind actor/category/issuer switching and return state, whole-row directory pagination and six-direction video sorting are retained. Shared core **2026.10.25.1**, name/orthography data and all dependency versions remain unchanged. Temporary phone-diagnostic entry points are not distributed.
+> **安全与合规边界**：自 3.x 起全站强制登录（未认证 API 返回 `401`），且没有默认管理员账号。请勿向未授权公网暴露私有频道内容；本仓库不包含任何频道数据、凭据、视频或图片。
 
 ## Known playback issue
 
@@ -168,3 +147,42 @@ Tests use explicitly synthetic channels/messages and mocked network responses; t
 ## License
 
 MIT for Sefang and the included self-authored core: `LICENSE`, `core/LICENSE`. Project attribution is **Sefang authors**. Third-party license texts and authors remain in `THIRD-PARTY-NOTICES.md`, `core/THIRD-PARTY-NOTICES.md`, `core/OPENCC-LICENSE` and `licenses/`. The wordmark uses SIL-OFL Caveat Brush vector outlines; its notices are retained. MIT grants source-code reuse, modification, commercial use and redistribution; it grants no rights to third-party media or catalogue content.
+
+
+<details>
+<summary>Historical release notes (3.0.0 – 3.2.0)</summary>
+
+## Changes in 3.2.0
+
+- **Pure Docker Compose deployment**: ship a self-contained `Dockerfile` (`python:3.14-slim-bookworm` + locked `uv` environment), `docker-compose.yml`, `.dockerignore` and GHCR image publishing workflow (`ghcr.io/shui1iao/sefang`). Host-specific systemd unit files are removed.
+- **Multipart & unavailable projection repair**: recognize explicit numeric part markers placed immediately before edition suffixes (such as `-1-C.mp4` / `-2-C.mp4`) while preserving strict base-filename, edition and container verification; exclude unavailable messages from public group projection and entity counts so deleted messages no longer leave stale cards or block valid multipart grouping.
+
+## Changes in 3.1.0
+
+- At viewport widths of **1024px or wider**, the Watch page keeps the player and details on the left and recommendations in one column on the right. Each sidebar card places its original 16:10 cover on the left and title, cast and date on the right. Narrower screens and other lists retain their existing layout.
+- Desktop and mobile share at most **8** recommendations: target **5 same-cast + 2 same-type + 1 same-studio**. Type/studio slots prefer works that do not share a reliable cast name with the current work. Effective projected tags define types; the amateur placeholder is not a shared actor. Unknown cast is not proof of a different identity.
+- Reserve feasible overlapping matches without repeating a work. If quotas are scarce, use overlapping cast/type/studio matches, then fill in cast → type → studio order and finally recent additions. Display fillers in their semantic tier; series is only an in-tier ordering reference, not a separate quota. Return fewer when fewer works are available; exclude the current and unavailable works. Explicit limits retain the same ordered prefix.
+- Player behavior, authentication/accounts, own-only history, streaming disconnect handling, shared core 2026.10.31.1, dependencies and existing name/category policies are unchanged. No migration or metadata reimport is required. Modern CSS-subgrid browsers are needed for horizontal sidebar cards; no physical Safari/iOS or real Telegram playback certification is claimed.
+
+## Changes in 3.0.2
+
+- Correct the ambiguous bare YUJ prefix in shared core 2026.10.31.1: `YUJ-038` now reaches the existing strict full-code metadata readers rather than an empty Korean-MIB route. Other MIB prefixes, filename recognition, same-work and cover policies are unchanged.
+- No website runtime, frontend, authentication, history, streaming or dependency upgrades are included. Preserve current data and configuration; no catalogue refresh is needed. This metadata repair does not fix or certify the unresolved iPhone playback symptom below.
+
+## Changes in 3.0.1
+
+- Abandoned requests waiting for the media gate, Telegram message lookup or the opening slice now cancel and await their own preparation and release only their own transfer/gate. Stale requests no longer fill the two-response cap and reject a new Range request with 429; still-connected sibling responses remain independent.
+- A preparation-only disconnect reader discards unused GET/HEAD bodies without retaining chunks and stops before response-body handling. Login, own-only history, playback-window limits, aggregate rate limits and response-body streaming are unchanged. Frontend/static assets, core and dependencies are unchanged; temporary diagnostics are not distributed.
+- Synthetic real-TCP disconnect and memory regressions are included. This is not a physical-iPhone freeze certification.
+
+## Changes in 3.0.0
+
+- Local administrator bootstrap; administrator-created accounts with enable/disable, password reset, aggregate rate limits and explicitly chosen playback-window limits. The top management link uses the current administrator username; ordinary users do not gain a management entry. Desktop limit-save buttons remain compact.
+- Each ordinary account defaults to **2 MiB/s total**, shared across sessions, windows and cache hits; administrators initially have no rate limit. The operator must set each account's simultaneous playback limit. A server-issued playback lease counts as one active window and permits at most **two concurrent GET responses**; a third is refused, not queued indefinitely. Unleased direct requests count separately. The existing global media gate remains **2**. These limits cannot retract bytes already buffered/downloaded and do not track physical devices.
+- Random **24-hour sessions**, Secure/HttpOnly/SameSite=Strict host-only cookies, exact HTTPS Origin and CSRF checks, server-side roles and login-attempt limiting. Logout revokes that session; disabling an account or changing its password revokes its sessions and active streams. There is no self-registration, account-expiry, billing or device-tracking system. These controls are not an absolute security guarantee.
+- History is own-only, **including for administrators**. Actual native `playing` starts a record; opening details, metadata/preload or seeking without playback does not. History is retained until the owner deletes it, with pagination and confirmed delete/clear. Only a history link restores the saved part and position, **paused**, after readiness checks; a fresh user click is needed. Ordinary links do not implicitly resume.
+- History cards stay horizontal at small widths, with large vertically centered covers, pink work codes and real work titles rather than filenames; missing titles remain explicit placeholders. Normal and wrapper-fullscreen controls share guarded idle hiding and touch gestures; native platform fullscreen remains browser-controlled.
+- Same-lease overlapping Range responses no longer cancel each other, and early play is gated while a history position is being restored. **These two repairs do not establish that the iPhone freeze is fixed.**
+- Existing post-2.2 navigation, same-kind actor/category/issuer switching and return state, whole-row directory pagination and six-direction video sorting are retained. Shared core **2026.10.25.1**, name/orthography data and all dependency versions remain unchanged. Temporary phone-diagnostic entry points are not distributed.
+
+</details>
